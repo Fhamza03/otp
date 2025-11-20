@@ -1,3 +1,4 @@
+// src/UserList.jsx
 import { useEffect, useState } from "react";
 import {
   Container,
@@ -12,15 +13,32 @@ import {
 import AddIcon from "@mui/icons-material/AddCircleOutline";
 import PersonIcon from "@mui/icons-material/Person";
 
-export default function UserList({ onSelect, onAdd }) {
+export default function UserList({ onSelect, onAdd, onApiError }) { // Prop ajoutée
   const [users, setUsers] = useState([]);
 
   useEffect(() => {
     fetch("http://localhost:8080/user/getAll")
-      .then((res) => res.json())
+      .then((res) => {
+          if (!res.ok) {
+              const status = res.status;
+              const errorMessage = `Erreur HTTP ${status} lors du chargement.`;
+              
+              // Tente de lire le body d'erreur, sinon utilise le message par défaut
+              return res.json().catch(() => ({ message: errorMessage }))
+                        .then(errorBody => { 
+                            // Lance un objet incluant le message ET le statut
+                            throw { message: errorBody.message || errorMessage, status }; 
+                        });
+          }
+          return res.json();
+      })
       .then((data) => setUsers(data))
-      .catch((err) => console.error("Erreur GET ALL:", err));
-  }, []);
+      .catch((err) => {
+          console.error("Erreur GET ALL:", err);
+          // Transmet le message ET le statut à App.jsx
+          onApiError(err.message || "Erreur de connexion", err.status || 0); 
+      });
+  }, [onApiError]); // Dépendance ajoutée
 
   return (
     <Container maxWidth="sm">
@@ -66,7 +84,7 @@ export default function UserList({ onSelect, onAdd }) {
                 secondary={
                   <Typography variant="body2" color="text.secondary">
                     {u.email} <br />
-                    {u.phoneNumber}
+                    📞 {u.phoneNumber}
                   </Typography>
                 }
               />

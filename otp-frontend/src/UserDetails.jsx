@@ -1,3 +1,4 @@
+// src/UserDetails.jsx
 import { Container, Typography, Button, Box, Card, CardContent, Chip } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBackIosNew";
 import EditIcon from "@mui/icons-material/Edit";
@@ -5,7 +6,8 @@ import PhoneIcon from "@mui/icons-material/Phone";
 import EmailIcon from "@mui/icons-material/Email";
 import BadgeIcon from "@mui/icons-material/Badge";
 
-export default function UserDetails({ user, onEdit, onBack }) {
+// Ajout de onApiError aux props
+export default function UserDetails({ user, onEdit, onBack, onApiError }) { 
   return (
     <Container maxWidth="sm">
       <Button

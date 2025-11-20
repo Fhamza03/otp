@@ -1,3 +1,4 @@
+// src/UserForm.jsx
 import { useState } from "react";
 import {
   Container,
@@ -5,14 +6,13 @@ import {
   Button,
   Typography,
   Box,
-  Alert,
-  Paper,
+  Paper, // Alert est retiré d'ici car l'erreur est gérée globalement
 } from "@mui/material";
 import SaveIcon from "@mui/icons-material/Save";
 import CancelIcon from "@mui/icons-material/Cancel";
 import LockIcon from "@mui/icons-material/Lock";
 
-export default function UserForm({ title, user, onSuccess, onCancel }) {
+export default function UserForm({ title, user, onSuccess, onCancel, onApiError }) { // Prop ajoutée
   const [form, setForm] = useState({
     nom: user?.nom || "",
     prenom: user?.prenom || "",
@@ -21,7 +21,8 @@ export default function UserForm({ title, user, onSuccess, onCancel }) {
     password: "",
     phoneNumber: user?.phoneNumber || "",
   });
-  const [error, setError] = useState(null);
+  // L'état 'error' local n'est plus nécessaire
+  // const [error, setError] = useState(null); 
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -29,7 +30,7 @@ export default function UserForm({ title, user, onSuccess, onCancel }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    setError(null);
+    // setError(null); // Retiré
 
     const method = user ? "PUT" : "POST";
     const url = user
@@ -46,13 +47,25 @@ export default function UserForm({ title, user, onSuccess, onCancel }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(dataToSend),
     })
-      .then((res) => {
+      .then(async (res) => {
         if (res.status === 204) return {}; 
-        if (!res.ok) throw new Error("Erreur HTTP lors de l'enregistrement.");
+        
+        if (!res.ok) {
+            const status = res.status; // Capture du statut
+            const errorMessage = `Échec de l'opération (Statut: ${status})`;
+            
+            const errorBody = await res.json().catch(() => ({ message: errorMessage }));
+            // Lance un objet incluant le message ET le statut
+            throw { message: errorBody.message || errorMessage, status }; 
+        }
         return res.json();
       })
       .then(() => onSuccess())
-      .catch((err) => setError("Erreur : " + err.message));
+      .catch((err) => {
+          console.error("Erreur SUBMIT:", err);
+          // Transmet le message ET le statut à App.jsx
+          onApiError(err.message || "Erreur de connexion", err.status || 0); 
+      });
   };
 
   return (
@@ -62,11 +75,7 @@ export default function UserForm({ title, user, onSuccess, onCancel }) {
           {title}
         </Typography>
 
-        {error && (
-          <Alert severity="error" sx={{ mb: 2 }} icon={<LockIcon />}>
-            {error}
-          </Alert>
-        )}
+        {/* L'affichage d'erreur local a été retiré, il est géré par le Snackbar global */}
 
         <Box
           component="form"

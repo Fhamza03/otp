@@ -1,3 +1,4 @@
+// src/App.jsx
 import { useState } from "react";
 import {
   AppBar,
@@ -8,11 +9,15 @@ import {
   createTheme,
   CssBaseline,
   Box,
+  Snackbar, // Ajouté
+  Alert,    // Ajouté
 } from "@mui/material";
 import UserList from "./UserList";
 import UserForm from "./UserForm";
 import UserDetails from "./UserDetails";
 import PeopleIcon from "@mui/icons-material/People";
+import useSnackbar from "./useSnackbar"; // Ajouté
+import ServerUnavailable from "./ServerUnavailable"; // Ajouté
 
 const modernTheme = createTheme({
   palette: {
@@ -65,13 +70,25 @@ export default function App() {
   const [selectedUser, setSelectedUser] = useState(null);
   const [mode, setMode] = useState("list");
 
+  const { snackbar, showSnackbar, handleClose } = useSnackbar(); 
+
   const handleSuccess = () => {
+    showSnackbar("Opération réussie !", "success");
     setSelectedUser(null);
     setMode("list");
   };
 
   const handleCancel = () => {
     setMode("list");
+  };
+
+  // Nouvelle fonction pour gérer les erreurs, y compris le statut
+  const handleApiError = (message, status) => {
+    if (status >= 500 || status === 0) { // 0 pour les erreurs réseau (serveur injoignable)
+        setMode("server-unavailable");
+    } else {
+        showSnackbar(message, "error");
+    }
   };
 
   return (
@@ -88,42 +105,66 @@ export default function App() {
         </AppBar>
 
         <Container maxWidth="md" sx={{ mt: 6, pb: 4 }}>
-          {mode === "list" && (
+          {mode === "server-unavailable" && (
+            <ServerUnavailable onRetry={() => setMode("list")} />
+          )}
+
+          {mode !== "server-unavailable" && mode === "list" && (
             <UserList
               onSelect={(user) => {
                 setSelectedUser(user);
                 setMode("details");
               }}
               onAdd={() => setMode("create")}
+              onApiError={handleApiError} // Prop ajoutée
             />
           )}
 
-          {mode === "create" && (
+          {mode !== "server-unavailable" && mode === "create" && (
             <UserForm
               title="Créer un utilisateur"
               onSuccess={handleSuccess}
               onCancel={handleCancel}
+              onApiError={handleApiError} // Prop ajoutée
             />
           )}
 
-          {mode === "details" && selectedUser && (
+          {mode !== "server-unavailable" && mode === "details" && selectedUser && (
             <UserDetails
               user={selectedUser}
               onEdit={() => setMode("edit")}
               onBack={() => setMode("list")}
+              onApiError={handleApiError} // Prop ajoutée
             />
           )}
 
-          {mode === "edit" && selectedUser && (
+          {mode !== "server-unavailable" && mode === "edit" && selectedUser && (
             <UserForm
               title="Modifier l’utilisateur"
               user={selectedUser}
               onSuccess={handleSuccess}
               onCancel={handleCancel}
+              onApiError={handleApiError} // Prop ajoutée
             />
           )}
         </Container>
       </Box>
+      
+      {/* SNACKBAR GLOBAL */}
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={6000}
+        onClose={handleClose}
+        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+      >
+        <Alert
+          onClose={handleClose}
+          severity={snackbar.severity}
+          sx={{ width: '100%' }}
+        >
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </ThemeProvider>
   );
 }
