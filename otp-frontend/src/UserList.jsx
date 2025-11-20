@@ -13,11 +13,12 @@ import {
 import AddIcon from "@mui/icons-material/AddCircleOutline";
 import PersonIcon from "@mui/icons-material/Person";
 
-export default function UserList({ onSelect, onAdd, onApiError }) { // Prop ajoutée
+export default function UserList({ onSelect, onAdd, onApiError }) { 
+    const BACKEND_URL = "/api";
   const [users, setUsers] = useState([]);
 
   useEffect(() => {
-    fetch("http://localhost:8080/user/getAll")
+    fetch(`${BACKEND_URL}/user/getAll`)
       .then((res) => {
           if (!res.ok) {
               const status = res.status;

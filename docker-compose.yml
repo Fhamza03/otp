@@ -10,7 +10,8 @@ services:
       - otp_pgdata:/var/lib/postgresql/data
     networks:
       - otp-network
-
+    ports:
+      - 5432:5432
   backend:
     build: ./otp-backend
     container_name: ${CONTAINER_BACKEND}
@@ -27,12 +28,15 @@ services:
   frontend:
     build: ./otp-frontend
     container_name: ${CONTAINER_FRONTEND}
+    environment:
+      - REACT_APP_BACKEND_URL=/api
     ports:
       - "3030:80"
     depends_on:
       - backend
     networks:
       - otp-network
+
 
 
 networks:

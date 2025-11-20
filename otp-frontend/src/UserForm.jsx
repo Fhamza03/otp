@@ -12,7 +12,8 @@ import SaveIcon from "@mui/icons-material/Save";
 import CancelIcon from "@mui/icons-material/Cancel";
 import LockIcon from "@mui/icons-material/Lock";
 
-export default function UserForm({ title, user, onSuccess, onCancel, onApiError }) { // Prop ajoutée
+export default function UserForm({ title, user, onSuccess, onCancel, onApiError }) { 
+    const BACKEND_URL = "/api";
   const [form, setForm] = useState({
     nom: user?.nom || "",
     prenom: user?.prenom || "",
@@ -34,8 +35,8 @@ export default function UserForm({ title, user, onSuccess, onCancel, onApiError 
 
     const method = user ? "PUT" : "POST";
     const url = user
-      ? `http://localhost:8080/user/update/${user.userId}`
-      : "http://localhost:8080/user/create";
+      ? `${BACKEND_URL}/user/update/${user.userId}`
+      : `${BACKEND_URL}/user/create`;
 
     const dataToSend = { ...form };
     if (user && !dataToSend.password) {
