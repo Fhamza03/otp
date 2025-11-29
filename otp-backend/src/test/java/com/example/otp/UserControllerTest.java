@@ -1,5 +1,6 @@
-package com.example.otp.controller;
+package com.example.otp;
 
+import com.example.otp.controller.UserController;
 import com.example.otp.model.User;
 import com.example.otp.service.UserService;
 import org.junit.jupiter.api.BeforeEach;

@@ -7,6 +7,7 @@ import com.example.otp.repository.UserRepo;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Random;
 
 @Service
 public class UserService {
@@ -52,5 +53,32 @@ public class UserService {
         }catch (Exception e){
             throw new RuntimeException(e.getMessage());
         }
+    }
+
+    public Optional<User> loginAndGenerateOtp(String email, String password) {
+        Optional<User> optionalUser = userRepo.findByEmailAndPassword(email, password);
+        if(optionalUser.isPresent()) {
+            User user = optionalUser.get();
+            String otp = generateOtp();
+            user.setOtp(otp);
+            userRepo.save(user);
+            return Optional.of(user);
+        }
+        return Optional.empty();
+    }
+
+    private String generateOtp() {
+        Random random = new Random();
+        int otp = 100000 + random.nextInt(900000);
+        return String.valueOf(otp);
+    }
+
+    public boolean verifyOtp(String email, String otp) {
+        Optional<User> optionalUser = userRepo.findByEmail(email);
+        if(optionalUser.isPresent()) {
+            User user = optionalUser.get();
+            return otp.equals(user.getOtp());
+        }
+        return false;
     }
 }

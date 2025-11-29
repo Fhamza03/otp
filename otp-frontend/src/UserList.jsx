@@ -1,5 +1,5 @@
-// src/UserList.jsx
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Container,
   Typography,
@@ -13,33 +13,34 @@ import {
 import AddIcon from "@mui/icons-material/AddCircleOutline";
 import PersonIcon from "@mui/icons-material/Person";
 
-export default function UserList({ onSelect, onAdd, onApiError }) { 
-    const BACKEND_URL = "/api";
+export default function UserList({ onApiError }) { 
+  const BACKEND_URL = "/api";
   const [users, setUsers] = useState([]);
+  const navigate = useNavigate();
 
   useEffect(() => {
     fetch(`${BACKEND_URL}/user/getAll`)
       .then((res) => {
-          if (!res.ok) {
-              const status = res.status;
-              const errorMessage = `Erreur HTTP ${status} lors du chargement.`;
-              
-              // Tente de lire le body d'erreur, sinon utilise le message par défaut
-              return res.json().catch(() => ({ message: errorMessage }))
-                        .then(errorBody => { 
-                            // Lance un objet incluant le message ET le statut
-                            throw { message: errorBody.message || errorMessage, status }; 
-                        });
-          }
-          return res.json();
+        if (!res.ok) {
+          const status = res.status;
+          const errorMessage = `Erreur HTTP ${status} lors du chargement.`;
+          return res.json()
+            .catch(() => ({ message: errorMessage }))
+            .then(errorBody => { 
+              throw { message: errorBody.message || errorMessage, status }; 
+            });
+        }
+        return res.json();
       })
       .then((data) => setUsers(data))
       .catch((err) => {
-          console.error("Erreur GET ALL:", err);
-          // Transmet le message ET le statut à App.jsx
-          onApiError(err.message || "Erreur de connexion", err.status || 0); 
+        console.error("Erreur GET ALL:", err);
+        onApiError(err.message || "Erreur de connexion", err.status || 0); 
       });
-  }, [onApiError]); // Dépendance ajoutée
+  }, [onApiError]);
+
+  const handleAddUser = () => navigate("/users/create");
+  const handleSelectUser = (user) => navigate(`/users/${user.userId}`, { state: { user } });
 
   return (
     <Container maxWidth="sm">
@@ -50,7 +51,7 @@ export default function UserList({ onSelect, onAdd, onApiError }) {
         <Button
           variant="contained"
           color="primary"
-          onClick={onAdd}
+          onClick={handleAddUser}
           startIcon={<AddIcon />}
         >
           Nouvel Utilisateur
@@ -61,7 +62,7 @@ export default function UserList({ onSelect, onAdd, onApiError }) {
         {users.map((u) => (
           <Card
             key={u.userId}
-            onClick={() => onSelect(u)}
+            onClick={() => handleSelectUser(u)}
             elevation={4}
             sx={{
               mb: 2,

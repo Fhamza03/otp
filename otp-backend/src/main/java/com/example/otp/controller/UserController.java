@@ -1,6 +1,9 @@
 package com.example.otp.controller;
 
+import com.example.otp.dto.LoginRequest;
+import com.example.otp.dto.OtpRequest;
 import com.example.otp.model.User;
+import com.example.otp.service.SmsService;
 import com.example.otp.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -9,13 +12,38 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Optional;
 
-@CrossOrigin(origins = "http://localhost:3000")
+@CrossOrigin(origins = "*")
 @RestController
 @RequestMapping("/user")
 public class UserController {
 
     @Autowired
     private UserService userService;
+    @Autowired
+    private SmsService smsService;
+
+    @PostMapping("/login-otp")
+    public ResponseEntity<?> loginOtp(@RequestBody LoginRequest request) {
+        Optional<User> userOpt = userService.loginAndGenerateOtp(request.getEmail(), request.getPassword());
+        if(userOpt.isPresent()) {
+            User user = userOpt.get();
+            smsService.sendOtp(user.getPhoneNumber(), user.getOtp());
+            return ResponseEntity.ok("OTP envoyé au numéro enregistré.");
+        } else {
+            return ResponseEntity.status(401).body("Email ou mot de passe incorrect");
+        }
+    }
+
+    @PostMapping("/verify-otp")
+    public ResponseEntity<?> verifyOtp(@RequestBody OtpRequest request) {
+        boolean valid = userService.verifyOtp(request.getEmail(), request.getOtp());
+        if(valid) {
+            return ResponseEntity.ok("OTP correct, authentification réussie !");
+        } else {
+            return ResponseEntity.status(401).body("OTP incorrect !");
+        }
+    }
+
 
     @GetMapping("/getAll")
     public ResponseEntity<List<User>> getAllUsers() {
